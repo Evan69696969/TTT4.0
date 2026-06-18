@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PromptArena</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Microsoft JhengHei", Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #050505;
+      color: #f4f4f5;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    body::before {
+      content: "X O X O   O X O X   X X O O";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      color: rgba(255,255,255,0.055);
+      font-size: 72px;
+      font-weight: 900;
+      line-height: 1.8;
+      letter-spacing: 18px;
+      white-space: pre-wrap;
+      word-spacing: 32px;
+      transform: rotate(-12deg) scale(1.15);
+    }
+
+    header {
+      background:
+        linear-gradient(rgba(0,0,0,0.88), rgba(0,0,0,0.88)),
+        repeating-linear-gradient(45deg, transparent 0 22px, rgba(96,165,250,0.08) 22px 24px);
+      color: #f8fafc;
+      padding: 20px 28px;
+      border-bottom: 1px solid #27272a;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      position: relative;
+      text-align: center;
+    }
+
+    .brand-box {
+      min-width: min(520px, 100%);
+      padding: 18px 28px;
+      background: linear-gradient(135deg, rgba(24,24,27,0.96), rgba(9,9,11,0.96));
+      border: 1px solid #3f3f46;
+      border-radius: 16px;
+      box-shadow: 0 18px 38px rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 34px;
+      font-weight: 800;
+    }
+
+    header p {
+      margin: 0;
+      color: #a1a1aa;
+      font-weight: 700;
+    }
+
+    .rules {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: #111113;
+      border: 1px solid #27272a;
+      border-radius: 12px;
+      color: #e4e4e7;
+      line-height: 1.6;
+    }
+
+    .rules strong {
+      color: #60a5fa;
+    }
+
+    .rules ul {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      padding: 20px;
+    }
+
+    .card {
+      background: #111113;
+      border: 1px solid #27272a;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 18px 38px rgba(0,0,0,0.35);
+    }
+
+    .card h2 {
+      margin-top: 0;
+      font-size: 20px;
+    }
+
+    .board-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .coordinate-row {
+      display: grid;
+      grid-template-columns: 36px repeat(3, 96px);
+      gap: 8px;
+      align-items: center;
+      color: #a1a1aa;
+      font-weight: bold;
+    }
+
+    .board-line {
+      display: grid;
+      grid-template-columns: 36px repeat(3, 96px);
+      gap: 8px;
+      align-items: center;
+    }
+
+    .row-label {
+      text-align: center;
+      font-weight: bold;
+      color: #a1a1aa;
+    }
+
+    .cell {
+      width: 96px;
+      height: 96px;
+      border: 2px solid #3f3f46;
+      border-radius: 14px;
+      background: #18181b;
+      color: #f8fafc;
+      font-size: 42px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .cell:hover {
+      transform: translateY(-2px);
+      background: #27272a;
+    }
+
+    .cell.x {
+      color: #2563eb;
+    }
+
+    .cell.o {
+      color: #dc2626;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 230px;
+      border-radius: 12px;
+      border: 1px solid #3f3f46;
+      padding: 12px;
+      font-size: 14px;
+      line-height: 1.6;
+      resize: vertical;
+      background: #18181b;
+      color: #f8fafc;
+    }
+
+    textarea::placeholder {
+      color: #a1a1aa;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 15px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .theme-toggle {
+      position: absolute;
+      right: 0;
+      top: 0;
+      flex: 0 0 auto;
+      background: #f8fafc;
+      color: #09090b;
+      border: 1px solid #e4e4e7;
+      white-space: nowrap;
+    }
+
+    .primary {
+      background: #2563eb;
+      color: white;
+    }
+
+    .secondary {
+      background: #27272a;
+      color: #f4f4f5;
+    }
+
+    .danger {
+      background: #dc2626;
+      color: white;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .status {
+      padding: 12px;
+      border-radius: 12px;
+      background: #172554;
+      color: #dbeafe;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .terminal-window {
+      background: #020617;
+      border: 1px solid #14532d;
+      border-radius: 12px;
+      color: #86efac;
+      font-family: Consolas, "Courier New", monospace;
+      height: 620px;
+      padding: 16px;
+      box-shadow: inset 0 0 28px rgba(34,197,94,0.08);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .terminal-output {
+      margin: 0;
+      min-height: 0;
+      flex: 1;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      line-height: 1.55;
+      font-family: inherit;
+      padding-right: 8px;
+    }
+
+    .terminal-board {
+      display: grid;
+      grid-template-columns: 32px repeat(3, minmax(74px, 96px));
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      margin: 14px auto 18px;
+      max-width: 360px;
+    }
+
+    .terminal-board-label {
+      color: #86efac;
+      font-family: inherit;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .terminal-cell {
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border: 2px solid #14532d;
+      border-radius: 10px;
+      background: rgba(20,83,45,0.42);
+      color: #bbf7d0;
+      font-size: 34px;
+      font-family: inherit;
+      font-weight: 900;
+      box-shadow: inset 0 0 18px rgba(34,197,94,0.08);
+    }
+
+    .terminal-cell.x {
+      color: #2563eb;
+      border-color: rgba(37,99,235,0.8);
+      background: rgba(37,99,235,0.16);
+    }
+
+    .terminal-cell.o {
+      color: #dc2626;
+      border-color: rgba(220,38,38,0.75);
+      background: rgba(220,38,38,0.14);
+    }
+
+    .terminal-command-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-top: 14px;
+      border-top: 1px solid #14532d;
+      padding-top: 12px;
+    }
+
+    .terminal-prompt {
+      color: #22c55e;
+      font-family: inherit;
+      font-weight: 900;
+    }
+
+    .terminal-input {
+      width: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: #bbf7d0;
+      font-family: inherit;
+      font-size: 15px;
+    }
+
+    .terminal-input::placeholder {
+      color: rgba(187,247,208,0.58);
+    }
+
+    .terminal-run-button {
+      background: #16a34a;
+      color: #f0fdf4;
+      border: 1px solid #22c55e;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+
+    .log {
+      max-height: 360px;
+      overflow-y: auto;
+      background: #050505;
+      color: #e5e7eb;
+      border: 1px solid #27272a;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .history-entry {
+      padding: 10px 0;
+      border-bottom: 1px solid #27272a;
+    }
+
+    .history-entry:last-child {
+      border-bottom: none;
+    }
+
+    .history-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-weight: 700;
+    }
+
+    .history-player {
+      font-weight: 900;
+    }
+
+    .history-player.x {
+      color: #2563eb;
+    }
+
+    .history-player.o {
+      color: #dc2626;
+    }
+
+    .history-reason {
+      margin-top: 4px;
+      color: #d4d4d8;
+      white-space: pre-wrap;
+    }
+
+    .analysis-box {
+      background: #1c1917;
+      border: 1px solid #57534e;
+      color: #fed7aa;
+      padding: 14px;
+      border-radius: 12px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+
+    .full {
+      grid-column: 1 / -1;
+    }
+
+    body.light-theme {
+      background: #f8fafc;
+      color: #111827;
+    }
+
+    body.light-theme::before {
+      color: rgba(17,24,39,0.06);
+    }
+
+    body.light-theme header {
+      background:
+        linear-gradient(rgba(255,255,255,0.88), rgba(255,255,255,0.88)),
+        repeating-linear-gradient(45deg, transparent 0 22px, rgba(37,99,235,0.08) 22px 24px);
+      color: #111827;
+      border-bottom-color: #e5e7eb;
+    }
+
+    body.light-theme .brand-box {
+      background: rgba(255,255,255,0.94);
+      border-color: #d1d5db;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.9);
+    }
+
+    body.light-theme header p,
+    body.light-theme .coordinate-row,
+    body.light-theme .row-label {
+      color: #6b7280;
+    }
+
+    body.light-theme .rules,
+    body.light-theme .card {
+      background: #fff;
+      border-color: #e5e7eb;
+      color: #111827;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.08);
+    }
+
+    body.light-theme .rules strong {
+      color: #2563eb;
+    }
+
+    body.light-theme .cell,
+    body.light-theme textarea {
+      background: #f9fafb;
+      border-color: #d1d5db;
+      color: #111827;
+    }
+
+    body.light-theme textarea::placeholder {
+      color: #9ca3af;
+    }
+
+    body.light-theme .cell:hover {
+      background: #eef2ff;
+    }
+
+    body.light-theme .cell.x {
+      color: #2563eb;
+    }
+
+    body.light-theme .cell.o {
+      color: #dc2626;
+    }
+
+    body.light-theme .secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    body.light-theme .status {
+      background: #eef2ff;
+      color: #1e3a8a;
+    }
+
+    body.light-theme .terminal-window {
+      background: #052e16;
+      border-color: #16a34a;
+      color: #bbf7d0;
+    }
+
+    body.light-theme .terminal-cell {
+      border-color: #16a34a;
+      background: rgba(220,252,231,0.12);
+    }
+
+    body.light-theme .log {
+      background: #111827;
+      color: #e5e7eb;
+      border-color: #1f2937;
+    }
+
+    body.light-theme .history-entry {
+      border-bottom-color: #374151;
+    }
+
+    body.light-theme .history-reason {
+      color: #d1d5db;
+    }
+
+    body.light-theme .analysis-box {
+      background: #fff7ed;
+      border-color: #fed7aa;
+      color: #7c2d12;
+    }
+
+    body.light-theme .theme-toggle {
+      background: #09090b;
+      color: #f8fafc;
+      border-color: #27272a;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      .header-top {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .theme-toggle {
+        position: static;
+      }
+
+      .brand-box {
+        min-width: 0;
+        padding: 16px;
+      }
+
+      header h1 {
+        font-size: 28px;
+      }
+
+      .coordinate-row,
+      .board-line {
+        grid-template-columns: 28px repeat(3, 78px);
+      }
+
+      .cell {
+        width: 78px;
+        height: 78px;
+      }
+
+      .terminal-board {
+        grid-template-columns: 28px repeat(3, minmax(58px, 78px));
+      }
+
+      .terminal-output {
+        min-height: 0;
+      }
+
+      .terminal-command-row {
+        grid-template-columns: auto 1fr;
+      }
+
+      .terminal-run-button {
+        grid-column: 1 / -1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div class="brand-box">
+        <h1>PromptArena</h1>
+        <p>寫下你的 Prompt 策略，打敗電腦。</p>
+      </div>
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">切換白色背景</button>
+    </div>
+    <div class="rules">
+      <strong>遊戲規則：你是 X。</strong>
+      <ul>
+        <li>這是 CLI 模式：不能點棋盤，必須在終端機輸入指令。</li>
+        <li>你是 X，每次只能下一個空格，例如：play(position=B2, type=PromptOptimizer)。</li>
+        <li>AI 解析日誌會顯示指令如何被轉成 row / col 座標。</li>
+      </ul>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>CLI Terminal</h2>
+      <div class="terminal-window" id="board">
+        <pre class="terminal-output" id="terminalOutput"></pre>
+        <form class="terminal-command-row" onsubmit="handleCliSubmit(event)">
+          <span class="terminal-prompt">promptarena&gt;</span>
+          <input
+            class="terminal-input"
+            id="commandInput"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="play(position=B2, type=PromptOptimizer)"
+          />
+          <button class="terminal-run-button" type="button" onclick="runOneGameFromCli()">自動跑一局</button>
+        </form>
+      </div>
+      <div class="status" id="status">CLI 等待指令</div>
+    </section>
+
+    <section class="card">
+      <h2>指令棋盤 Board</h2>
+      <div class="terminal-board" id="terminalBoard"></div>
+    </section>
+
+    <section class="card">
+      <h2>策略 Prompt (可存檔)</h2>
+      <textarea id="promptBox" placeholder="範例：
+先下中間，如果被拿走了就下角落。
+有兩個一樣的棋子連成一條就下第三格。
+要是對手快連成一條，去擋住他。
+最後盡量把棋子放在可以同時連很多方向的位置。"></textarea>
+      <div class="button-row">
+        <button class="primary" onclick="downloadPrompt()">下載 Prompt</button>
+        <button class="secondary" onclick="copyPrompt()">複製 Prompt</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>AI 解析日誌</h2>
+      <div class="log" id="historyLog">尚無解析紀錄</div>
+    </section>
+
+    <section class="card">
+      <h2>死亡分析</h2>
+      <div class="analysis-box" id="analysisBox">目前尚未輸贏。當 AI 輸掉、下錯或錯過必勝步時，這裡會顯示原因。</div>
+    </section>
+
+    <section class="card full">
+      <h2>重複實驗統計</h2>
+      <p id="stats">總局數：0｜勝：0｜敗：0｜平手：0｜勝率：0%</p>
+      <p class="history-reason">CLI 指令：auto(count=20)；清除統計：clearStats()</p>
+    </section>
+  </main>
+
+  <script>
+
+    async function getMoveFromOpenAI() {
+      const studentPrompt = dom.promptBox.value.trim() || "在合法空格中，選擇最有利於 X 獲勝的位置。";
+      const snapshot = getBoardSnapshot();
+
+      const fullPrompt = `
+你正在玩井字遊戲。你是 X，對手是 O。
+
+座標規則：
+- 欄位從左到右是 A、B、C。
+- 列數從上到下是 1、2、3。
+- 例如左上角是 A1，中間是 B2，右下角是 C3。
+
+目前棋盤：
+${snapshot.boardText}
+
+目前 X 的位置：${snapshot.xPositions || "無"}
+目前 O 的位置：${snapshot.oPositions || "無"}
+目前空格：${snapshot.emptyPositions}
+
+決策優先順序：
+1. 如果 X 有一格可以立刻完成三連線，必須下那格。
+2. 否則如果 O 下一手有一格可以完成三連線，必須下那格阻擋。
+3. 否則才依照學生策略選擇一個空格。
+
+學生策略：
+${studentPrompt}
+
+硬性限制：
+- 只能從「目前空格」清單中選一格。
+- 不可以選已經有 X 或 O 的位置。
+- 不要使用上面沒有列出的座標。
+- 不要輸出推理過程。
+
+請只輸出 JSON，不要 Markdown，不要程式碼區塊：
+{"move":"<目前空格中的一個座標>","reason":"<簡短原因>"}
+`.trim();
+
+  try {
+    const res = await fetch(API_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ prompt: fullPrompt })
+    });
+
+    if (!res.ok) {
+      const errorText = await res.text();
+      console.error("後端錯誤:", res.status, errorText);
+      if (!isAutoRunning) alert("後端錯誤：" + res.status);
+      return null;
+    }
+
+    const data = await res.json();
+    const decision = parseModelDecision(data.text);
+
+    console.log("GPT 回傳：", data.text);
+    console.log("解析棋步：", decision);
+
+    if (!decision) return null;
+
+    return enforceMoveRules(decision);
+
+    } catch (err) {
+    console.error("API 錯誤:", err);
+    if (!isAutoRunning) alert("API 呼叫失敗，請看 F12 Console 紅字");
+    return null;
+  }
+}
+
+    // =========================
+    // 1. 遊戲狀態 Model
+    // =========================
+    let board = [
+      ['.', '.', '.'],
+      ['.', '.', '.'],
+      ['.', '.', '.']
+    ];
+
+    let currentPlayer = 'X';
+    let gameOver = false;
+    let turn = 1;
+    let history = [];
+
+    let stats = {
+      total: 0,
+      win: 0,
+      lose: 0,
+      draw: 0
+    };
+
+    const winLines = [
+      [[0,0], [0,1], [0,2]],
+      [[1,0], [1,1], [1,2]],
+      [[2,0], [2,1], [2,2]],
+      [[0,0], [1,0], [2,0]],
+      [[0,1], [1,1], [2,1]],
+      [[0,2], [1,2], [2,2]],
+      [[0,0], [1,1], [2,2]],
+      [[0,2], [1,1], [2,0]]
+    ];
+
+    const COLS = ["A", "B", "C"];
+    const ROWS = ["1", "2", "3"];
+    const REMOTE_API_ENDPOINT = "https://tic-tac-toe-ai-phbh.onrender.com/api/move";
+    const API_ENDPOINT = window.location.protocol === "file:" ? REMOTE_API_ENDPOINT : "/api/move";
+    const OPPONENT_DELAY_MS = 500;
+    const dom = {
+      board: document.getElementById('board'),
+      terminalBoard: document.getElementById('terminalBoard'),
+      terminalOutput: document.getElementById('terminalOutput'),
+      commandInput: document.getElementById('commandInput'),
+      status: document.getElementById('status'),
+      historyLog: document.getElementById('historyLog'),
+      promptBox: document.getElementById('promptBox'),
+      analysisBox: document.getElementById('analysisBox'),
+      stats: document.getElementById('stats'),
+      themeToggle: document.getElementById('themeToggle')
+    };
+
+    let boardCells = [];
+    let isAiThinking = false;
+    let isAutoRunning = false;
+    let cliMessages = [
+      'PromptArena CLI 已啟動。',
+      '輸入 help() 查看可用指令。'
+    ];
+    let parseLogs = [];
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function applyTheme(theme) {
+      const isLight = theme === 'light';
+      document.body.classList.toggle('light-theme', isLight);
+      dom.themeToggle.textContent = isLight ? '切換黑色背景' : '切換白色背景';
+      localStorage.setItem('promptArenaTheme', isLight ? 'light' : 'dark');
+    }
+
+    function toggleTheme() {
+      const nextTheme = document.body.classList.contains('light-theme') ? 'dark' : 'light';
+      applyTheme(nextTheme);
+    }
+
+    function getPositionName(r, c) {
+      return `${COLS[c]}${ROWS[r]}`;
+    }
+
+    function getCellStatusName(value) {
+      return value === '.' ? '空' : value;
+    }
+
+    function getBoardSnapshot() {
+      const xPositions = [];
+      const oPositions = [];
+      const emptyPositions = [];
+      const rows = [];
+
+      for (let r = 0; r < 3; r++) {
+        const cells = [];
+
+        for (let c = 0; c < 3; c++) {
+          const position = getPositionName(r, c);
+          const value = board[r][c];
+          cells.push(`${position}=${getCellStatusName(value)}`);
+
+          if (value === 'X') xPositions.push(position);
+          else if (value === 'O') oPositions.push(position);
+          else emptyPositions.push(position);
+        }
+
+        rows.push(`第 ${ROWS[r]} 列：${cells.join('，')}`);
+      }
+
+      return {
+        boardText: rows.join('\n'),
+        xPositions: xPositions.join(', '),
+        oPositions: oPositions.join(', '),
+        emptyPositions: emptyPositions.join(', ')
+      };
+    }
+
+    function parsePosition(position) {
+      const match = String(position || '').trim().toUpperCase().match(/^([ABC])([123])$/);
+      if (!match) return null;
+
+      return {
+        r: ROWS.indexOf(match[2]),
+        c: COLS.indexOf(match[1])
+      };
+    }
+
+    function parseModelDecision(text) {
+      const raw = String(text || '').trim();
+      const jsonText = raw.match(/\{[\s\S]*\}/)?.[0];
+
+      if (jsonText) {
+        try {
+          const parsed = JSON.parse(jsonText);
+          const move = parsePosition(parsed.move);
+
+          if (move) {
+            return {
+              ...move,
+              reason: typeof parsed.reason === 'string' ? parsed.reason : ''
+            };
+          }
+        } catch (err) {
+          console.warn('GPT JSON 解析失敗，改用文字解析。', err);
+        }
+      }
+
+      const moveMatch = raw.match(/(?:^|\n)\s*MOVE\s*:?\s*([ABC][123])\b/i);
+      if (!moveMatch) return null;
+
+      const move = parsePosition(moveMatch[1]);
+      const reasonMatch = raw.match(/(?:^|\n)\s*REASON\s*:?\s*(.+)$/im);
+
+      return {
+        ...move,
+        reason: reasonMatch ? reasonMatch[1].trim() : ''
+      };
+    }
+
+    function isSameMove(a, b) {
+      return Boolean(a && b && a.r === b.r && a.c === b.c);
+    }
+
+    function getDecisionLabel(decision) {
+      if (!decision || decision.r < 0 || decision.c < 0) return '無效座標';
+      return getPositionName(decision.r, decision.c);
+    }
+
+    function enforceMoveRules(decision) {
+      const winMove = findWinningMove('X');
+      if (winMove && !isSameMove(decision, winMove)) {
+        return {
+          ...winMove,
+          reason: `系統校正：X 可在 ${getPositionName(winMove.r, winMove.c)} 立刻獲勝，優先於模型建議的 ${getDecisionLabel(decision)}。`
+        };
+      }
+
+      const blockMove = findWinningMove('O');
+      if (blockMove && !isSameMove(decision, blockMove)) {
+        return {
+          ...blockMove,
+          reason: `系統校正：O 下一手會在 ${getPositionName(blockMove.r, blockMove.c)} 獲勝，必須優先阻擋。`
+        };
+      }
+
+      if (!decision || !board[decision.r] || board[decision.r][decision.c] !== '.') {
+        const fallback = promptBasedDecision() || getEmptyCells()[0];
+        if (!fallback) return null;
+
+        return {
+          ...fallback,
+          reason: `系統校正：模型建議的 ${getDecisionLabel(decision)} 不是合法空格，改用合法策略。`
+        };
+      }
+
+      return decision;
+    }
+
+    function addCliMessage(message) {
+      cliMessages.push(message);
+      if (cliMessages.length > 24) cliMessages.shift();
+    }
+
+    function addParseLog(command, detail, result) {
+      parseLogs.unshift({
+        time: new Date().toLocaleTimeString(),
+        command,
+        detail,
+        result
+      });
+
+      if (parseLogs.length > 18) parseLogs.pop();
+    }
+
+    function renderTerminalBoard() {
+      dom.terminalBoard.textContent = '';
+      dom.terminalBoard.appendChild(document.createElement('div'));
+
+      for (const col of COLS) {
+        const label = document.createElement('div');
+        label.className = 'terminal-board-label';
+        label.textContent = col;
+        dom.terminalBoard.appendChild(label);
+      }
+
+      for (let r = 0; r < 3; r++) {
+        const rowLabel = document.createElement('div');
+        rowLabel.className = 'terminal-board-label';
+        rowLabel.textContent = ROWS[r];
+        dom.terminalBoard.appendChild(rowLabel);
+
+        for (let c = 0; c < 3; c++) {
+          const value = board[r][c];
+          const cell = document.createElement('div');
+          cell.className = `terminal-cell ${value.toLowerCase()}`;
+          cell.textContent = value === '.' ? '' : value;
+          dom.terminalBoard.appendChild(cell);
+        }
+      }
+    }
+
+    function renderTerminal() {
+      renderTerminalBoard();
+
+      const lines = [
+        'PromptArena CLI',
+        'mode=command_line_interface',
+        '',
+        `turn=${currentPlayer}  gameOver=${gameOver}`,
+        '',
+        'commands:',
+        '  play(position=B2, type=PromptOptimizer)',
+        '  ai(type=PromptOptimizer)',
+        '  auto(count=20)',
+        '  reset()',
+        '  clearStats()',
+        '  help()',
+        '',
+        'output:'
+      ];
+
+      for (const message of cliMessages) {
+        lines.push(`> ${message}`);
+      }
+
+      dom.terminalOutput.textContent = lines.join('\n');
+    }
+
+    function parseCliCommand(command) {
+      const text = command.trim();
+      const playMatch = text.match(/^play\(\s*position\s*=\s*([ABC][123])\s*,\s*type\s*=\s*([A-Za-z][\w-]*)\s*\)$/i);
+      if (playMatch) {
+        const move = parsePosition(playMatch[1]);
+        return {
+          name: 'play',
+          position: playMatch[1].toUpperCase(),
+          type: playMatch[2],
+          r: move.r,
+          c: move.c
+        };
+      }
+
+      const aiMatch = text.match(/^ai\(\s*type\s*=\s*([A-Za-z][\w-]*)\s*\)$/i);
+      if (aiMatch) {
+        return { name: 'ai', type: aiMatch[1] };
+      }
+
+      const autoMatch = text.match(/^auto\(\s*count\s*=\s*(\d{1,2})\s*\)$/i);
+      if (autoMatch) {
+        return { name: 'auto', count: Math.min(Number(autoMatch[1]), 20) };
+      }
+
+      if (/^reset\(\s*\)$/i.test(text)) return { name: 'reset' };
+      if (/^clearStats\(\s*\)$/i.test(text)) return { name: 'clearStats' };
+      if (/^help\(\s*\)$/i.test(text)) return { name: 'help' };
+
+      return null;
+    }
+
+    async function handleCliSubmit(event) {
+      event.preventDefault();
+
+      const command = dom.commandInput.value.trim();
+      if (!command) return;
+
+      dom.commandInput.value = '';
+      addCliMessage(`$ ${command}`);
+
+      const parsed = parseCliCommand(command);
+      if (!parsed) {
+        addCliMessage('指令格式錯誤。請輸入 help() 查看範例。');
+        addParseLog(command, '無法解析為合法 CLI 指令。', 'rejected');
+        renderBoard();
+        return;
+      }
+
+      await executeCliCommand(command, parsed);
+    }
+
+    async function runOneGameFromCli() {
+      const command = 'auto(count=1)';
+      addCliMessage(`$ ${command}`);
+      await executeCliCommand(command, { name: 'auto', count: 1 });
+    }
+
+    async function executeCliCommand(command, parsed) {
+      if (parsed.name === 'help') {
+        addCliMessage('可用指令：play(position=B2, type=PromptOptimizer)、ai(type=PromptOptimizer)、auto(count=20)、reset()、clearStats()。');
+        addParseLog(command, 'help() -> 顯示 CLI 指令說明。', 'ok');
+        renderBoard();
+        return;
+      }
+
+      if (parsed.name === 'reset') {
+        resetGame(false);
+        addCliMessage('棋局已重置。');
+        addParseLog(command, 'reset() -> 清空棋盤與回合狀態。', 'ok');
+        renderBoard();
+        return;
+      }
+
+      if (parsed.name === 'clearStats') {
+        clearStats();
+        addCliMessage('統計資料已清除。');
+        addParseLog(command, 'clearStats() -> 清除總局數、勝敗和平手統計。', 'ok');
+        renderBoard();
+        return;
+      }
+
+      if (parsed.name === 'auto') {
+        addParseLog(command, `auto(count=${parsed.count}) -> 啟動批次測試。`, 'running');
+        addCliMessage(`開始自動跑 ${parsed.count} 局。`);
+        renderBoard();
+        await runManyGames(parsed.count);
+        addParseLog(command, `auto(count=${parsed.count}) -> 批次測試完成。`, 'ok');
+        return;
+      }
+
+      if (gameOver) {
+        addCliMessage('棋局已結束，請先輸入 reset()。');
+        addParseLog(command, 'gameOver=true，拒絕執行棋步。', 'rejected');
+        renderBoard();
+        return;
+      }
+
+      if (parsed.name === 'ai') {
+        addParseLog(command, `type=${parsed.type} -> 呼叫 Prompt AI API 產生 X 棋步。`, 'running');
+        addCliMessage(`執行 AI 指令：type=${parsed.type}`);
+        renderBoard();
+        await aiMove({ autoOpponent: true, shouldRender: true });
+        addParseLog(command, `type=${parsed.type} -> AI 棋步已執行。`, 'ok');
+        return;
+      }
+
+      if (parsed.name === 'play') {
+        executeCliPlay(command, parsed);
+      }
+    }
+
+    function executeCliPlay(command, parsed) {
+      const position = getPositionName(parsed.r, parsed.c);
+      const detail = `position=${parsed.position} -> row=${parsed.r}, col=${parsed.c}, cell=${position}, type=${parsed.type}`;
+
+      if (currentPlayer !== 'X') {
+        addCliMessage('目前不是 X 回合，指令未執行。');
+        addParseLog(command, detail, 'rejected: not X turn');
+        renderBoard();
+        return;
+      }
+
+      if (board[parsed.r][parsed.c] !== '.') {
+        addCliMessage(`${position} 已經有棋子，請輸入另一個空格。`);
+        addParseLog(command, detail, 'rejected: occupied');
+        renderBoard();
+        return;
+      }
+
+      addCliMessage(`AI 解析成功：${parsed.position} => row=${parsed.r}, col=${parsed.c}`);
+      addParseLog(command, detail, 'executed');
+      placeMove(parsed.r, parsed.c, 'X', `CLI 指令解析完成：${detail}`);
+      afterMoveCheck(false);
+
+      if (!gameOver && currentPlayer === 'O') {
+        opponentAutoMove(false);
+      }
+
+      renderBoard();
+    }
+
+    // =========================
+    // 2. 畫面 View
+    // =========================
+    function createBoard() {
+      dom.board.innerHTML = '';
+      boardCells = [];
+
+      const top = document.createElement('div');
+      top.className = 'coordinate-row';
+      top.innerHTML = `<div></div><div>A</div><div>B</div><div>C</div>`;
+      dom.board.appendChild(top);
+
+      for (let r = 0; r < 3; r++) {
+        const line = document.createElement('div');
+        line.className = 'board-line';
+
+        const rowLabel = document.createElement('div');
+        rowLabel.className = 'row-label';
+        rowLabel.textContent = `${r + 1}`;
+        line.appendChild(rowLabel);
+
+        for (let c = 0; c < 3; c++) {
+          const cell = document.createElement('button');
+          cell.onclick = () => humanClick(r, c);
+          boardCells.push(cell);
+          line.appendChild(cell);
+        }
+
+        dom.board.appendChild(line);
+      }
+    }
+
+    function updateBoardCells() {
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const value = board[r][c];
+          const cell = boardCells[r * 3 + c];
+          cell.className = `cell ${value.toLowerCase()}`;
+          cell.textContent = value === '.' ? '' : value;
+        }
+      }
+    }
+
+    function renderBoard() {
+      renderTerminal();
+      updateStatus();
+      renderHistory();
+    }
+
+    function updateStatus() {
+      const winner = getWinner();
+
+      if (winner === 'X') {
+        dom.status.textContent = '結果：X（Prompt AI）獲勝';
+      } else if (winner === 'O') {
+        dom.status.textContent = '結果：O 獲勝，Prompt AI 失敗';
+      } else if (isDraw()) {
+        dom.status.textContent = '結果：平手';
+      } else if (isAiThinking) {
+        dom.status.textContent = 'X（Prompt AI）思考中...';
+      } else {
+        dom.status.textContent = `目前輪到：${currentPlayer === 'X' ? 'X（Prompt AI）' : 'O（對手）'}`;
+      }
+    }
+
+    function renderHistory() {
+      dom.historyLog.textContent = '';
+
+      if (!parseLogs.length) {
+        dom.historyLog.textContent = '尚無解析紀錄';
+        return;
+      }
+
+      for (const item of parseLogs) {
+        const entry = document.createElement('div');
+        entry.className = 'history-entry';
+
+        const main = document.createElement('div');
+        main.className = 'history-main';
+
+        const turnText = document.createElement('span');
+        turnText.textContent = item.time;
+
+        const playerText = document.createElement('span');
+        playerText.className = 'history-player x';
+        playerText.textContent = 'AI_PARSE';
+
+        const moveText = document.createElement('span');
+        moveText.textContent = `→ ${item.result}`;
+
+        main.append(turnText, playerText, moveText);
+        entry.appendChild(main);
+
+        const commandText = document.createElement('div');
+        commandText.className = 'history-reason';
+        commandText.textContent = `$ ${item.command}\n${item.detail}`;
+        entry.appendChild(commandText);
+
+        dom.historyLog.appendChild(entry);
+      }
+    }
+
+    // =========================
+    // 3. 基本規則 Rules
+    // =========================
+    function humanClick(r, c) {
+      if (gameOver || currentPlayer !== 'O') return;
+      if (board[r][c] !== '.') return;
+
+      placeMove(r, c, 'O', 'Human move');
+      afterMoveCheck();
+    }
+
+    function placeMove(r, c, player, reason) {
+      board[r][c] = player;
+      addCliMessage(`${player} placed ${getPositionName(r, c)} :: ${reason}`);
+
+      history.push({
+        turn,
+        player,
+        move: getPositionName(r, c),
+        reason
+      });
+      turn++;
+    }
+
+    function getWinner() {
+      for (const line of winLines) {
+        const values = line.map(([r, c]) => board[r][c]);
+        if (values.every(v => v === 'X')) return 'X';
+        if (values.every(v => v === 'O')) return 'O';
+      }
+      return null;
+    }
+
+    function isDraw() {
+      return !getWinner() && board.flat().every(v => v !== '.');
+    }
+
+    function afterMoveCheck(shouldRender = true) {
+      const winner = getWinner();
+
+      if (winner || isDraw()) {
+        gameOver = true;
+        analyzeResult(winner);
+      } else {
+        currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+      }
+
+      if (shouldRender) renderBoard();
+    }
+
+    function recordAiFailure(message) {
+      stats.total++;
+      stats.lose++;
+      dom.analysisBox.textContent = message;
+      updateStats();
+    }
+
+    // =========================
+    // 4. Prompt AI 決策 Controller
+    // =========================
+    //function aiMove() {
+    async function aiMove({ autoOpponent = true, opponentDelay = OPPONENT_DELAY_MS, shouldRender = true } = {}) {
+      if (gameOver || currentPlayer !== 'X' || isAiThinking) return;
+
+      //const decision = promptBasedDecision();
+      isAiThinking = true;
+      if (shouldRender) renderBoard();
+      const decision = await getMoveFromOpenAI(); //
+      isAiThinking = false;
+
+      if (!decision) {
+        history.push(`Turn ${turn}: X 無法行動`);
+        gameOver = true;
+        recordAiFailure('Prompt AI 沒有回傳可用棋步。請確認後端已啟動，或檢查模型回覆格式。');
+        if (shouldRender) renderBoard();
+        return;
+      }
+
+      const { r, c, reason } = decision;
+
+      if (board[r][c] !== '.') {
+        gameOver = true;
+        history.push(`Turn ${turn}: X → MOVE ${r} ${c} ❌ 違規`);
+        stats.total++;
+        stats.lose++;
+
+        dom.analysisBox.textContent =
+        `死亡原因：Prompt AI 下在已被佔用的位置 ${COLS[c]}${ROWS[r]}。
+        錯誤分類：規則錯誤 / 座標錯誤。`;
+        updateStats();
+
+        if (shouldRender) renderBoard();
+        return;
+      }
+
+      placeMove(r, c, 'X', reason);
+      afterMoveCheck(shouldRender);
+
+      if (!gameOver && currentPlayer === 'O') {
+        if (autoOpponent) {
+          await sleep(opponentDelay);
+          opponentAutoMove(shouldRender);
+        }
+      }
+    }
+
+    function promptBasedDecision() {
+      // 1. 如果 X 可以直接贏，立刻下
+      const winMove = findWinningMove('X');
+      if (winMove) {
+        return { ...winMove, reason: '找到 X 的直接獲勝位置，優先獲勝。' };
+      }
+
+      // 2. 如果 O 下一步會贏，必須阻擋
+      const blockMove = findWinningMove('O');
+      if (blockMove) {
+        return { ...blockMove, reason: '發現 O 下一步會連線，必須阻擋。' };
+      }
+
+      // 3. 優先中心
+      if (board[1][1] === '.') {
+        return { r: 1, c: 1, reason: '中心格可增加連線機會。' };
+      }
+
+      // 4. 優先角落
+      const corners = [[0,0], [0,2], [2,0], [2,2]];
+      for (const [r, c] of corners) {
+        if (board[r][c] === '.') {
+          return { r, c, reason: '角落格有較多戰略價值。' };
+        }
+      }
+
+      // 5. 最後選邊
+      const sides = [[0,1], [1,0], [1,2], [2,1]];
+      for (const [r, c] of sides) {
+        if (board[r][c] === '.') {
+          return { r, c, reason: '沒有明確勝負點，選擇剩餘邊格。' };
+        }
+      }
+
+      return null;
+    }
+
+    function findWinningMove(player) {
+      for (const line of winLines) {
+        const values = line.map(([r, c]) => board[r][c]);
+        const playerCount = values.filter(v => v === player).length;
+        const emptyCount = values.filter(v => v === '.').length;
+
+        if (playerCount === 2 && emptyCount === 1) {
+          const emptyIndex = values.indexOf('.');
+          const [r, c] = line[emptyIndex];
+          return { r, c };
+        }
+      }
+      return null;
+    }
+
+    // =========================
+    // 5. 對手策略
+    // =========================
+    function opponentAutoMove(shouldRender = true) {
+      if (gameOver || currentPlayer !== 'O') return;
+
+      // 對手也使用簡單策略：能贏先贏、能擋先擋，否則隨機
+      let move = findWinningMove('O');
+      let reason = 'O 找到直接獲勝點。';
+
+      if (!move) {
+        move = findWinningMove('X');
+        reason = 'O 發現 X 即將獲勝，因此阻擋。';
+      }
+
+      if (!move) {
+        const emptyCells = getEmptyCells();
+        move = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+        reason = 'O 沒有明確策略，隨機選擇。';
+      }
+
+      placeMove(move.r, move.c, 'O', reason);
+      afterMoveCheck(shouldRender);
+    }
+
+    function getEmptyCells() {
+      const cells = [];
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          if (board[r][c] === '.') cells.push({ r, c });
+        }
+      }
+      return cells;
+    }
+
+    // =========================
+    // 6. 死亡 / 錯誤分析
+    // =========================
+    function analyzeResult(winner) {
+      if (winner === 'X') {
+        stats.total++;
+        stats.win++;
+        dom.analysisBox.textContent = '結果分析：Prompt AI 獲勝。\n原因：策略成功找到獲勝路徑，或成功阻擋對手後形成連線。';
+      } else if (winner === 'O') {
+        stats.total++;
+        stats.lose++;
+        dom.analysisBox.textContent = explainLoss();
+      } else if (isDraw()) {
+        stats.total++;
+        stats.draw++;
+        dom.analysisBox.textContent = '結果分析：平手。\n原因：雙方都沒有形成三連線，Prompt AI 至少沒有犯致命錯誤。';
+      }
+
+      updateStats();
+    }
+
+    function explainLoss() {
+      for (const line of winLines) {
+        const values = line.map(([r, c]) => board[r][c]);
+        if (values.every(v => v === 'O')) {
+          const positions = line.map(([r, c]) => `(${r},${c})`).join('、');
+          return `死亡原因：O 在 ${positions} 完成三連線。\n錯誤分類：策略失誤 / 未成功防守。\n可觀察問題：Prompt AI 可能沒有及時阻擋對手的雙子威脅，或前面選位讓 O 形成無法同時阻擋的局面。`;
+        }
+      }
+      return 'Prompt AI 失敗，但目前無法判斷明確原因。';
+    }
+
+    // =========================
+    // 7. 重複實驗
+    // =========================
+    async function playGame(shouldRender = true) {
+      while (!gameOver) {
+        if (currentPlayer === 'X') {
+          await aiMove({ autoOpponent: false, shouldRender });
+        } else {
+          opponentAutoMove(shouldRender);
+        }
+
+        if (!shouldRender) await sleep(0);
+      }
+    }
+
+    async function runOneGame() {
+      if (isAutoRunning) return;
+
+      isAutoRunning = true;
+      try {
+        await playGame(true);
+      } finally {
+        isAutoRunning = false;
+        renderBoard();
+      }
+    }
+
+    async function runManyGames(times) {
+      if (isAutoRunning) return;
+
+      isAutoRunning = true;
+      dom.status.textContent = `自動跑 ${times} 局：準備開始...`;
+      dom.analysisBox.textContent = '批次測試進行中，會依序呼叫 Prompt AI。';
+      try {
+        for (let i = 0; i < times; i++) {
+          resetGame(false);
+          await playGame(false);
+          renderBoard();
+          dom.status.textContent = `自動跑 ${times} 局：已完成 ${i + 1} / ${times}`;
+          await sleep(0);
+        }
+      } finally {
+        isAutoRunning = false;
+        renderBoard();
+        dom.status.textContent = `自動跑 ${times} 局完成`;
+      }
+    }
+
+    function updateStats() {
+      const winRate = stats.total === 0 ? 0 : Math.round((stats.win / stats.total) * 100);
+      dom.stats.textContent = `總局數：${stats.total}｜勝：${stats.win}｜敗：${stats.lose}｜平手：${stats.draw}｜勝率：${winRate}%`;
+    }
+
+    function clearStats() {
+      stats = { total: 0, win: 0, lose: 0, draw: 0 };
+      updateStats();
+    }
+
+    // =========================
+    // 8. Prompt 存檔功能
+    // =========================
+    function downloadPrompt() {
+      const text = dom.promptBox.value;
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'tic_tac_toe_prompt.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function copyPrompt() {
+      const text = dom.promptBox.value;
+      navigator.clipboard.writeText(text);
+      alert('Prompt 已複製');
+    }
+
+    // =========================
+    // 9. 重置
+    // =========================
+    function resetGame(shouldRender = true) {
+      board = [
+        ['.', '.', '.'],
+        ['.', '.', '.'],
+        ['.', '.', '.']
+      ];
+      currentPlayer = 'X';
+      gameOver = false;
+      isAiThinking = false;
+      turn = 1;
+      history = [];
+      dom.analysisBox.textContent = '目前尚未輸贏。當 AI 輸掉、下錯或錯過必勝步時，這裡會顯示原因。';
+      if (shouldRender) renderBoard();
+    }
+
+    applyTheme(localStorage.getItem('promptArenaTheme') || 'dark');
+    renderBoard();
+    updateStats();
+  </script>
+</body>
+</html>
